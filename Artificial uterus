@@ -1,0 +1,156 @@
+#define BLYNK_TEMPLATE_ID "TMPL3myHQjoV1"
+#define BLYNK_TEMPLATE_NAME "Uterus Monitor"
+#define BLYNK_AUTH_TOKEN "7x8HIj0iEoktVBa0b6diCvefmwE8L_ep"
+
+#define BLYNK_PRINT Serial
+
+#include<Wire.h>
+#include <ESP8266WiFi.h>
+#include <BlynkSimpleEsp8266.h>
+#include <DHT.h>
+#include <LiquidCrystal_I2C.h>
+#define DHTPIN D4 //Define sensor pin(pin 12)
+#define DHTTYPE DHT11 //What sensor use
+#define VPIN_BUTTON_1    V1
+#define VPIN_BUTTON_2    V2
+
+#define WIFI_LED      16
+DHT dht(DHTPIN, DHTTYPE);//Create sensor object
+LiquidCrystal_I2C lcd(0x27,16,2); //Create lcd object using this pins 8,9,4,6,7
+const int Relay1 = D7;
+
+const int Alarm = D8;
+boolean a=LOW,b=HIGH;
+float h=0,t=0;
+
+long previousMillis = 0;
+long interval = 2000; //Read sensor each 2 seconds
+bool isconnected = false;
+char auth[] = "7x8HIj0iEoktVBa0b6diCvefmwE8L_ep"; //Auth code sent via Email
+char ssid[] = "iotproject1234";
+char pass[] = "iotproject1234";
+BlynkTimer timer;
+void setup() 
+{
+ Serial.begin(9600);   // opens serial port, sets data rate to 9600 bps
+  lcd.begin(16,2);      // set up the LCD's number of columns and rows
+
+
+  Blynk.begin(auth, ssid, pass);
+   timer.setInterval(2000L, checkBlynkStatus);
+    Blynk.config(auth);
+  delay(1000);
+  // You can also specify server:
+  //Blynk.begin(auth, ssid, pass, "blynk-cloud.com", 80);
+  //Blynk.begin(auth, ssid, pass, IPAddress(192,168,1,100), 8080);
+lcd.init();                      // initialize the lcd 
+  lcd.backlight();
+  Serial.begin(9600);
+
+ pinMode(D7,OUTPUT);
+  pinMode(D8,OUTPUT);
+pinMode(WIFI_LED, OUTPUT);
+dht.begin();//Start DHT22 sensor
+delay(500);
+
+digitalWrite(D7,LOW);
+digitalWrite(D8,LOW);
+digitalWrite(WIFI_LED, HIGH);
+lcd.print("Tempera:");// print in lcd this word 
+lcd.setCursor(0,1);//Change cursor position
+lcd.print("Humedad:");// print in lcd this word 
+delay(1000);
+}
+void checkBlynkStatus() { // called every 2 seconds by SimpleTimer
+  getSensorData();
+  isconnected = Blynk.connected();
+  if (isconnected == true) {
+    digitalWrite(WIFI_LED, LOW);
+    sendSensorData();
+    //Serial.println("Blynk Connected");
+  }
+  else{
+    digitalWrite(WIFI_LED, HIGH);
+    Serial.println("Blynk Not Connected");
+  }
+}
+void getSensorData()
+{
+  
+  }
+void sendSensorData()
+{  
+ 
+}
+void loop()
+{
+{
+ 
+  unsigned long currentMillis = millis();//time elapsed
+  if(currentMillis - previousMillis > interval) //Comparison between the elapsed time and the time in which the action is to be executed
+  {
+    previousMillis = currentMillis; //"Last time is now"
+
+     h = dht.readHumidity();//humidity value
+     t = dht.readTemperature();//temperature value centigrades if you want farenheit change to
+     //t = dht.readTemperature(true);
+  Blynk.virtualWrite(V1,(int) h);
+  Blynk.virtualWrite(V2, (int)t);
+
+     }
+     if (h>=80)
+     {
+      lcd.clear();  
+  lcd.setCursor(0,0);
+  lcd.print("  Temperature ");
+  lcd.setCursor(0,1);
+  lcd.print("     HIGH     ");
+      Blynk.logEvent("Alert", "uterus Humidity Is High");
+      digitalWrite(D8,HIGH);
+      digitalWrite(D7,LOW);
+      delay(5000);
+      digitalWrite(D7,HIGH);
+ digitalWrite(D8,LOW);
+      
+     }
+     if (t>=40)
+     {
+      lcd.clear();  
+  lcd.setCursor(0,0);
+  lcd.print("  Temperature ");
+  lcd.setCursor(0,1);
+  lcd.print("     HIGH     ");
+      Blynk.logEvent("Alert", " uterus Temperature Is High");
+      digitalWrite(D8,HIGH);
+      digitalWrite(D7,LOW);
+      delay(5000);
+      digitalWrite(D7,HIGH);
+ digitalWrite(D8,LOW);
+     
+      
+     }
+
+     else
+     {
+      lcd.clear();
+    lcd.setCursor(0, 0);
+  lcd.print("Temp: ");
+  lcd.print(t);
+  lcd.print((char)223);// for Degree(°) 
+  lcd.print("C   ");
+  lcd.setCursor(0, 1);
+  lcd.print("Humid : ");
+  lcd.print(h);
+  lcd.print("%");
+            digitalWrite(D7,HIGH);
+ digitalWrite(D8,LOW);
+ delay(100);
+     }
+  {
+  
+  Blynk.run();
+  timer.run();
+ 
+}
+}
+}
